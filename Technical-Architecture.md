@@ -27,14 +27,14 @@
 The Open Referral UK (ORUK) API is a .NET-based validation service designed to verify that service directory APIs conform to the Human Services Data Specification UK (HSDS-UK) standard. The system validates both individual service endpoints and bulk dashboard services against JSON schemas, ensuring compliance with Open Referral UK standards.
 
 ### Purpose
-- Validate service directory APIs against HSDS-UK specifications (versions 1.0, 3.0, 3.1)
+- Validate service directory APIs against HSDS-UK specifications (versions 1.0, 3.0)
 - Provide detailed validation reports with schema compliance issues
 - Support batch validation of multiple registered services
 - Enable periodic automated validation through background workers
 - Offer a public API for third-party validation requests
 
 ### Key Features
-- **Multi-version Support**: Validates against HSDS-UK v1.0, v3.0, and v3.1
+- **Multi-version Support**: Validates against HSDS-UK v1.0 and v3.0
 - **Flexible Validation**: Single service or bulk dashboard validation
 - **Pagination Testing**: Comprehensive validation of paginated endpoints
 - **Test Profiles**: Configurable test suites for different validation scenarios
@@ -47,16 +47,16 @@ The Open Referral UK (ORUK) API is a .NET-based validation service designed to v
 ## Technology Stack
 
 ### Runtime & Framework
-- **.NET 9.0**: Core runtime and framework
+- **.NET 10.0**: Core runtime and framework
 - **ASP.NET Core**: Web API framework
-- **C# 11+**: Programming language with nullable reference types
+- **C# 13+**: Programming language with nullable reference types
 
 ### Core Libraries
 ```xml
-MongoDB.Driver (3.0.0)           - MongoDB data access
+MongoDB.Driver (3.5.2)           - MongoDB data access
 Newtonsoft.Json.Schema (4.0.1)   - JSON Schema validation
-FluentResults (3.16.0)            - Result pattern implementation
-Swashbuckle.AspNetCore (6.4.0)   - OpenAPI/Swagger documentation
+FluentResults (4.0.0)            - Result pattern implementation
+Swashbuckle.AspNetCore (10.1.0)  - OpenAPI/Swagger documentation
 ```
 
 ### Health & Monitoring
@@ -73,8 +73,14 @@ GitHubJwt (0.0.6)                - GitHub JWT authentication
 
 ### Additional Dependencies
 ```xml
-JsonSchema.Net (7.2.1)           - Additional JSON schema support
-System.IdentityModel.Tokens.Jwt (8.3.1) - JWT handling
+JsonSchema.Net (8.0.5)           - Additional JSON schema support
+System.IdentityModel.Tokens.Jwt (8.15.0) - JWT handling
+OpenTelemetry.Exporter.Console (1.14.0) - OpenTelemetry console exporter
+OpenTelemetry.Exporter.OpenTelemetryProtocol (1.14.0) - OTLP exporter
+OpenTelemetry.Extensions.Hosting (1.14.0) - OpenTelemetry hosting extensions
+OpenTelemetry.Instrumentation.AspNetCore (1.14.0) - ASP.NET Core instrumentation
+OpenTelemetry.Instrumentation.Http (1.14.0) - HTTP instrumentation
+AspNetCore.HealthChecks.Uris (9.0.0) - URL health checks
 ```
 
 ### Infrastructure
@@ -102,8 +108,8 @@ System.IdentityModel.Tokens.Jwt (8.3.1) - JWT handling
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │               Controllers Layer                           │  │
 │  │  ┌────────────────────┐  ┌─────────────────────────┐     │  │
-│  │  │ ValidateController │  │ DashboardController     │     │  │
-│  │  │ /api/validate      │  │ /api/dashboard/validate │     │  │
+│  │  │ OpenApiController  │  │ MockController          │     │  │
+│  │  │ /api/validate      │  │ /api/mock               │     │  │
 │  │  └────────────────────┘  └─────────────────────────┘     │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                             ▼                                    │
@@ -127,10 +133,12 @@ System.IdentityModel.Tokens.Jwt (8.3.1) - JWT handling
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │          Static Resources (File System)                  │  │
 │  │  ┌─────────────────┐  ┌──────────────────────────────┐  │  │
-│  │  │ JSON Schemas    │  │ Test Profiles                │  │  │
-│  │  │ V1.0-UK/        │  │ HSDS-UK-1.0.json            │  │  │
-│  │  │ V3.0-UK/        │  │ HSDS-UK-3.0.json            │  │  │
-│  │  │ V3.1-UK/        │  │ test-profile-schema.json    │  │  │
+│  │  │ JSON Schemas    │  │ Mock Data                    │  │  │
+│  │  │ V1.0-UK/        │  │ V1.0-UK-Default/            │  │  │
+│  │  │ V3.0-UK/        │  │ V3.0-UK-Default/            │  │  │
+│  │  │                 │  │ V3.0-UK-Fail/               │  │  │
+│  │  │                 │  │ V3.0-UK-Test/               │  │  │
+│  │  │                 │  │ V3.0-UK-Warn/               │  │  │
 │  │  └─────────────────┘  └──────────────────────────────┘  │  │
 │  └──────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
@@ -163,8 +171,7 @@ OpenReferralApi/
 │   │   └── Settings/           # Configuration models
 │   ├── Schemas/                 # JSON Schema files
 │   │   ├── V1.0-UK/
-│   │   ├── V3.0-UK/
-│   │   └── V3.1-UK/
+│   │   └── V3.0-UK/
 │   ├── TestProfiles/            # Test suite definitions
 │   ├── Constants/               # Constant values
 │   └── Program.cs               # App startup & DI config
@@ -183,170 +190,163 @@ OpenReferralApi/
 
 ### 1. Controllers Layer
 
-#### ValidateController
+#### OpenApiController
 **Path**: `/api/validate`  
-**Responsibility**: Handles single service validation requests
+**Responsibility**: Handles OpenAPI validation requests
 
 ```csharp
-[HttpPost]
-public async Task<IResult> ValidateService(
-    [FromQuery] string serviceUrl, 
-    [FromQuery] string? profile)
+[HttpPost("validate")]
+public async Task<IActionResult> ValidateOpenApi(
+    [FromQuery] string url,
+    [FromQuery] string? version,
+    [FromQuery] bool? validateExamples)
 ```
 
 **Functionality**:
-- Accepts service URL and optional profile parameter
-- Delegates to `IValidatorService`
-- Returns validation results or error responses
-- Handles exceptions with detailed error messages
+- Accepts OpenAPI URL and optional parameters
+- Delegates to `IOpenApiValidationService` and `IOpenApiDiscoveryService`
+- Returns validation results with detailed error information
+- Supports rate limiting and correlation ID tracking
 
-#### DashboardController
-**Path**: `/api/dashboard`  
-**Responsibility**: Manages bulk validation operations
-
-```csharp
-[HttpGet]
-[Route("validate")]
-public async Task<IActionResult> ValidateDashboardServices()
-```
+#### MockController
+**Path**: `/api/mock`  
+**Responsibility**: Serves mock HSDS-UK data for testing
 
 **Functionality**:
-- Validates all active services from database
-- Returns aggregated validation results
-- Updates service status in MongoDB
+- Provides mock responses for different test scenarios
+- Supports V1.0-UK and V3.0-UK data formats
+- Includes test scenarios: Default, Fail, Test, Warn
+- Useful for testing validation logic without external dependencies
 
 ### 2. Services Layer
 
-#### ValidatorService
+#### OpenApiValidationService
 **Lifetime**: Scoped  
-**Core Responsibility**: Schema validation and test execution
+**Core Responsibility**: OpenAPI schema validation and endpoint testing
 
 **Key Methods**:
-- `ValidateService(serviceUrl, profile)`: Main validation orchestrator
-- `ValidateResponseSchema(response, schema)`: JSON Schema validation
-- `FetchIds(url, schemaVersion)`: Random ID sampling for testing
-- `TestTestGroup(serviceUrl, testSchema, testGroup)`: Test group execution
-- `ValidateTestCase(testCase, serviceUrl, schemaVersion)`: Individual test validation
+- `ValidateAsync(url, version, validateExamples)`: Main validation orchestrator
+- `ValidateEndpoint(endpoint, schema)`: Individual endpoint validation
+- `ValidateExamples(openApiDoc)`: Example validation
 
 **Process Flow**:
-1. Determine test profile (version detection)
-2. Load appropriate test profile from file
-3. Execute all test groups in parallel
-4. For each test case:
-   - Fetch API response
-   - Validate against JSON schema
-   - Run pagination tests if applicable
-   - Collect validation issues
-5. Aggregate results into `ValidationResponse`
+1. Discover OpenAPI specification at provided URL
+2. Parse and validate OpenAPI document structure
+3. Validate against HSDS-UK schemas
+4. Optionally validate examples in specification
+5. Return comprehensive validation results
 
 **Dependencies**:
-- `IRequestService`: HTTP communication
-- `ITestProfileService`: Profile selection
-- `IPaginationTestingService`: Pagination validation
+- `IJsonValidatorService`: JSON Schema validation
+- `IJsonSchemaResolverService`: Schema resolution
+- `HttpClient`: HTTP communication
 
-#### DashboardService
+#### OpenApiDiscoveryService
 **Lifetime**: Scoped  
-**Core Responsibility**: Bulk validation coordination
+**Core Responsibility**: OpenAPI specification discovery and parsing
 
 **Key Methods**:
-- `ValidateDashboardServices()`: Validates all active services
-- `ValidateOneService(service)`: Individual service validation
-- `IsServiceAvailable(serviceUrl)`: Health check
+- `DiscoverAsync(url)`: Discover OpenAPI specification
+- `ParseOpenApiDocument(content)`: Parse OpenAPI JSON/YAML
+- `ExtractEndpoints(openApiDoc)`: Extract endpoint information
+
+#### JsonValidatorService
+**Lifetime**: Scoped  
+**Core Responsibility**: JSON Schema validation
+
+**Key Methods**:
+- `ValidateAsync(jsonData, schema)`: Validate JSON against schema
+- `ParseValidationErrors(errors)`: Convert schema errors to readable format
 
 **Process Flow**:
-1. Retrieve all active services from `DataRepository`
-2. Validate services in parallel using `Task.WhenAll`
-3. For each service:
-   - Check service availability
-   - Run full validation suite
-   - Update test status in database
-4. Return aggregated results with timing metrics
+1. Parse JSON data
+2. Load and resolve schema references
+3. Validate using Newtonsoft.Json.Schema
+4. Format validation errors with paths and messages
 
-#### RequestService
-**Lifetime**: Scoped  
-**Core Responsibility**: HTTP client wrapper with caching
+#### RequestProcessingService
+**Lifetime**: Singleton  
+**Core Responsibility**: HTTP request processing and caching
 
 **Features**:
-- 30-second timeout on requests
-- 20-second in-memory cache with absolute expiration
-- Custom User-Agent header (`oruk`)
-- Comprehensive error handling (timeout, JSON parsing, network errors)
+- 2-minute timeout on requests (configurable)
+- Memory cache support for responses
+- Custom User-Agent header (`OpenReferral-Validator/1.0`)
+- Compression support (GZip, Deflate)
+- SSL certificate validation (configurable)
 - Result pattern for error propagation
 
 **Key Method**:
 ```csharp
-Task<Result<JsonNode>> GetApiResponse(string url)
+Task<Result<string>> ProcessRequestAsync(string url)
 ```
 
-#### TestProfileService
+#### JsonSchemaResolverService
 **Lifetime**: Scoped  
-**Core Responsibility**: Test profile management
+**Core Responsibility**: JSON Schema resolution and loading
 
 **Key Methods**:
-- `SelectTestSchema(serviceUrl, profile)`: Version detection and schema selection
-- `ReadTestProfileFromFile(testSchema)`: Load test profile JSON
+- `ResolveSchema(schemaPath)`: Load schema from file system
+- `ResolveReferences(schema)`: Resolve $ref references in schemas
 
-**Schema Selection Logic**:
-1. If profile parameter provided → use specified profile
-2. Fetch root endpoint (`/`) and read `version` field
-3. Map version to test schema (1.0, 3.0, or default to 3.0)
-4. Return schema identifier and reason
+**Schema Resolution Logic**:
+1. Load base schema from Schemas directory
+2. Resolve any $ref references to other schemas
+3. Cache resolved schemas for performance
+4. Return fully resolved schema for validation
 
-#### PaginationTestingService
+#### PathParsingService
 **Lifetime**: Scoped  
-**Core Responsibility**: Pagination validation
+**Core Responsibility**: URL and path parsing
+
+**Key Methods**:
+- `ParsePath(path)`: Parse URL path components
+- `ExtractParameters(path)`: Extract path parameters
+- `BuildUrl(baseUrl, path, queryParams)`: Construct URLs
 
 **Validation Checks**:
-- First page validation
-- Last page validation
-- Content consistency across pages
-- Metadata correctness (page numbers, sizes)
-- Navigation link validation
+- URL format validation
+- Path parameter extraction
+- Query string parsing
+- URL normalization
 
-#### PeriodicValidationService
-**Lifetime**: Singleton + Hosted Service  
-**Core Responsibility**: Background validation scheduler
-
-**Configuration**:
-```json
-{
-  "Validator": {
-    "dashboardTestingEnabled": false,
-    "dashboardTestingPeriod": 72  // hours
-  }
-}
-```
-
-**Functionality**:
-- Runs on configurable schedule (default 72 hours)
-- Executes `DashboardService.ValidateDashboardServices()`
-- Can be enabled/disabled via configuration
-- Registered as both singleton and hosted service for DI
-
-### 3. Repository Layer
-
-#### DataRepository
-**Lifetime**: Singleton  
-**Core Responsibility**: MongoDB data access
-
-**Collections**:
-- `services`: Service directory registrations
-- `columns`: Field/column definitions
-- `views`: View configurations
+#### OpenApiToValidationResponseMapper
+**Lifetime**: Scoped  
+**Core Responsibility**: Maps OpenAPI validation results to response DTOs
 
 **Key Methods**:
-```csharp
-Task<Result<List<ServiceData>>> GetServices()
-Task<Result<ServiceData>> GetServiceById(string id)
-Task<Result<List<Field>>> GetColumns()
-Task<Result<List<View>>> GetViews()
-Task<Result> UpdateServiceTestStatus(string id, Success apiStatus, Success testStatus)
-```
+- `MapToValidationResponse(result)`: Convert validation result to response DTO
+- `MapErrors(errors)`: Format error messages
+- `MapEndpointResults(endpoints)`: Map endpoint validation results
 
-**Connection Management**:
-- Uses `IOptions<DatabaseSettings>` for configuration
-- MongoDB.Driver 3.0 for native async operations
-- Singleton lifetime for connection pooling
+**Functionality**:
+- Transforms internal validation results to API responses
+- Formats error messages for readability
+- Groups validation issues by severity
+- Provides detailed endpoint-level feedback
+
+### 3. Middleware Layer
+
+#### CorrelationIdMiddleware
+**Lifetime**: Singleton (per request)  
+**Core Responsibility**: Request tracking and correlation
+
+**Functionality**:
+- Generates or extracts correlation ID from request headers
+- Adds correlation ID to response headers
+- Logs correlation ID for request tracing
+- Enables distributed tracing across services
+
+#### GlobalExceptionHandler
+**Lifetime**: Singleton  
+**Core Responsibility**: Centralized exception handling
+
+**Functionality**:
+- Catches unhandled exceptions
+- Formats error responses consistently
+- Logs exceptions with context
+- Returns appropriate HTTP status codes
+- Includes correlation ID in error responses
 
 ---
 
@@ -484,46 +484,37 @@ Task<Result> UpdateServiceTestStatus(string id, Success apiStatus, Success testS
 ## API Endpoints
 
 ### 1. POST /api/validate
-**Purpose**: Validate a single service directory API
+**Purpose**: Validate an OpenAPI specification
 
 **Request**:
 ```http
-POST /api/validate?serviceUrl=https://example.com/api&profile=3.0
+POST /api/validate?url=https://example.com/openapi.json&version=3.0&validateExamples=true
 ```
 
 **Query Parameters**:
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| serviceUrl | string | Yes | Full URL to the service directory API |
-| profile | string | No | HSDS-UK version (1.0, 3.0). Auto-detected if omitted |
+| url | string | Yes | Full URL to the OpenAPI specification |
+| version | string | No | HSDS-UK version (1.0, 3.0). Auto-detected if omitted |
+| validateExamples | bool | No | Whether to validate examples in the specification |
 
 **Response 200 OK**:
 ```json
 {
-  "service": {
-    "url": "https://example.com/api",
-    "isValid": true,
-    "profile": "HSDS-UK-3.0",
-    "profileReason": "Standard version HSDS-UK-3.0 read from '/' endpoint"
-  },
-  "testSuites": [
+  "url": "https://example.com/openapi.json",
+  "version": "3.0",
+  "isValid": true,
+  "errors": [],
+  "warnings": [],
+  "endpoints": [
     {
-      "name": "Core Endpoints",
-      "description": "Validates required core endpoints",
-      "required": true,
-      "messageLevel": "error",
-      "success": true,
-      "tests": [
-        {
-          "name": "Services List",
-          "description": "Validates /services endpoint",
-          "endpoint": "https://example.com/api/services",
-          "success": true,
-          "messages": []
-        }
-      ]
+      "path": "/services",
+      "method": "GET",
+      "isValid": true,
+      "errors": []
     }
-  ]
+  ],
+  "validatedAt": "2026-01-19T10:30:00Z"
 }
 ```
 
@@ -546,45 +537,29 @@ POST /api/validate?serviceUrl=https://example.com/api&profile=3.0
 }
 ```
 
-### 2. GET /api/dashboard/validate
-**Purpose**: Validate all registered services in bulk
+### 2. GET /api/mock/{version}/{scenario}
+**Purpose**: Serve mock HSDS-UK data for testing
 
 **Request**:
 ```http
-GET /api/dashboard/validate
+GET /api/mock/v3.0-uk-default/services
 ```
+
+**Path Parameters**:
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| version | string | Yes | Version directory (v1.0-uk-default, v3.0-uk-default, v3.0-uk-fail, v3.0-uk-test, v3.0-uk-warn) |
+| scenario | string | Yes | Endpoint path within the mock data |
 
 **Response 200 OK**:
 ```json
-[
-  {
-    "id": "service-123",
-    "name": "Example Service Directory",
-    "version": "3.0",
-    "service": "https://example.com/api",
-    "serviceAvailable": true,
-    "testsPassed": true,
-    "message": null,
-    "results": []
-  },
-  {
-    "id": "service-456",
-    "name": "Another Service",
-    "version": "1.0",
-    "service": "https://another.com/api",
-    "serviceAvailable": false,
-    "testsPassed": false,
-    "message": "Service unavailable",
-    "results": []
-  }
-]
-```
-
-**Response 400 Bad Request**:
-```json
 {
-  "errors": [
-    "An error occurred while validating the dashboard services"
+  "services": [
+    {
+      "id": "12345",
+      "name": "Example Service",
+      "description": "A mock service for testing"
+    }
   ]
 }
 ```
@@ -596,12 +571,40 @@ GET /api/dashboard/validate
 **Purpose**: Interactive Swagger UI for API exploration
 
 ### 5. GET /health-check
-**Purpose**: Health check endpoint for monitoring
+**Purpose**: Comprehensive health check endpoint for monitoring
 
 **Response 200 OK**:
 ```json
 {
-  "status": "Healthy"
+  "status": "Healthy",
+  "checks": {
+    "self": {
+      "status": "Healthy"
+    },
+    "mongodb": {
+      "status": "Healthy"
+    },
+    "openreferral-website": {
+      "status": "Healthy"
+    }
+  },
+  "totalDuration": "00:00:00.1234567"
+}
+```
+
+### 6. GET /health-check/ready
+**Purpose**: Readiness probe for container orchestration
+
+**Response 200 OK**: Returns health status for services tagged with "ready"
+
+### 7. GET /health-check/live
+**Purpose**: Liveness probe for container orchestration
+
+**Response 200 OK**:
+```json
+{
+  "status": "Healthy",
+  "timestamp": "2026-01-19T10:30:00Z"
 }
 ```
 
@@ -786,7 +789,6 @@ var issues = errors.Select(error => new Issue
 **Supported Versions**:
 - HSDS-UK 1.0
 - HSDS-UK 3.0
-- HSDS-UK 3.1
 
 **Expected Endpoints**:
 - `GET /`: Root endpoint with version metadata
@@ -846,7 +848,9 @@ var issues = errors.Select(error => new Issue
 ### Configuration Sources
 1. `appsettings.json` (base configuration)
 2. `appsettings.Development.json` (environment-specific)
-3. Environment variables with `ORUK_API_` prefix
+3. `appsettings.Production.json` (production-specific)
+4. `appsettings.Staging.json` (staging-specific)
+5. Environment variables with `ORUK_API_` prefix
 
 ### Settings Structure
 
@@ -856,28 +860,34 @@ public class DatabaseSettings
 {
     public string ConnectionString { get; set; }
     public string DatabaseName { get; set; }
-    public string ServicesCollection { get; set; }
-    public string ColumnsCollection { get; set; }
-    public string ViewsCollection { get; set; }
 }
 ```
 
-#### Validator Settings
+#### Security Settings
 ```csharp
-public class ValidatorSettings
+public class SecuritySettings
 {
-    public bool DashboardTestingEnabled { get; set; }
-    public int DashboardTestingPeriod { get; set; } // hours
+    public string[] AllowedCorsOrigins { get; set; }
+    public bool ValidateSslCertificates { get; set; }
 }
 ```
 
-#### GitHub Settings
+#### Rate Limiting Settings
 ```csharp
-public class GithubSettings
+public class RateLimitingSettings
 {
-    public string Token { get; set; }
-    public string AppId { get; set; }
-    public string InstallationId { get; set; }
+    public int PermitLimit { get; set; }  // default: 100
+    public int Window { get; set; }       // seconds, default: 60
+    public int QueueLimit { get; set; }   // default: 0
+}
+```
+
+#### OpenTelemetry Settings
+```csharp
+public class OpenTelemetrySettings
+{
+    public bool Enabled { get; set; }
+    public string OtlpEndpoint { get; set; }
 }
 ```
 
@@ -887,47 +897,46 @@ public class GithubSettings
 # Example environment variables
 ORUK_API_Database__ConnectionString="mongodb://localhost:27017"
 ORUK_API_Database__DatabaseName="oruk"
-ORUK_API_Validator__dashboardTestingEnabled="true"
-ORUK_API_Validator__dashboardTestingPeriod="72"
+ORUK_API_Security__AllowedCorsOrigins__0="https://example.com"
+ORUK_API_Security__ValidateSslCertificates="true"
+ORUK_API_RateLimiting__PermitLimit="100"
+ORUK_API_RateLimiting__Window="60"
+ORUK_API_OpenTelemetry__Enabled="true"
+ORUK_API_OpenTelemetry__OtlpEndpoint="http://localhost:4317"
 ```
 
 ---
 
-## Background Services
+## Middleware & Request Pipeline
 
-### PeriodicValidationService
+### Request Pipeline Order
 
-**Purpose**: Automated periodic validation of all dashboard services
+1. **Exception Handler**: Catches and formats unhandled exceptions
+2. **Correlation ID Middleware**: Adds correlation tracking
+3. **Swagger UI** (Development only): Interactive API documentation
+4. **HSTS**: HTTP Strict Transport Security (Production)
+5. **Health Checks**: `/health-check`, `/health-check/ready`, `/health-check/live`
+6. **Routing**: Maps requests to controllers
+7. **CORS**: Cross-origin resource sharing
+8. **HTTPS Redirection**: Redirects HTTP to HTTPS
+9. **Response Caching**: Caches responses for performance
+10. **Output Cache**: Additional caching layer
+11. **Rate Limiter**: Throttles excessive requests
+12. **Controllers**: Handles API requests
 
-**Configuration**:
-```json
-{
-  "Validator": {
-    "dashboardTestingEnabled": true,
-    "dashboardTestingPeriod": 72
-  }
-}
-```
+### Middleware Configuration
 
-**Lifecycle**:
-1. Registered as singleton in DI container
-2. Added as hosted service using singleton instance
-3. Starts on application startup
-4. Runs validation on configured schedule
-5. Logs execution times and results
-
-**Implementation Pattern**:
 ```csharp
-// Registration in Program.cs
-builder.Services.AddSingleton<PeriodicValidationService>();
-builder.Services.AddHostedService(provider => 
-    provider.GetRequiredService<PeriodicValidationService>());
+// Program.cs pipeline
+app.UseExceptionHandler();
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRouting();
+app.UseCors();
+app.UseHttpsRedirection();
+app.UseResponseCaching();
+app.UseOutputCache();
+app.UseRateLimiter();
 ```
-
-**Error Handling**:
-- Exceptions are logged but don't crash the service
-- Failed validations are recorded in database
-- Service continues on next scheduled run
 
 ---
 
@@ -939,6 +948,11 @@ builder.Services.AddHostedService(provider =>
 
 **Authorization**: None (public API)
 
+**Rate Limiting**:
+- Fixed window rate limiting (100 requests per 60 seconds by default)
+- Configurable permit limit, window, and queue size
+- Returns 429 Too Many Requests when limit exceeded
+
 **Input Validation**:
 - URL format validation (HTTP/HTTPS only)
 - URL trimming and sanitization
@@ -946,12 +960,20 @@ builder.Services.AddHostedService(provider =>
 
 **HTTPS**:
 - Supported and recommended
-- Configuration via hosting environment
+- HSTS enabled in production
+- Configurable SSL certificate validation
+
+**CORS**:
+- Configurable allowed origins
+- Supports wildcard (*) for development
+- Credential support for specific origins
 
 **External API Security**:
-- 30-second timeout to prevent long-running requests
+- 2-minute timeout to prevent long-running requests
+- SSL certificate validation (configurable)
 - No credentials stored or transmitted
-- User-Agent header identification (`oruk`)
+- User-Agent header identification (`OpenReferral-Validator/1.0`)
+- Compression support (GZip, Deflate)
 
 ### Production Recommendations
 
@@ -989,10 +1011,10 @@ builder.Services.AddHostedService(provider =>
 **Multi-Stage Build**:
 ```dockerfile
 # Stage 1: Base runtime
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 
 # Stage 2: Build
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 # ... build steps ...
 
 # Stage 3: Publish
@@ -1044,8 +1066,8 @@ build:
 ## Development Setup
 
 ### Prerequisites
-- .NET 9.0 SDK
-- MongoDB 3.0+ (local or Atlas)
+- .NET 10.0 SDK
+- MongoDB 3.0+ (local or Atlas) - Optional
 - Docker (optional)
 - Visual Studio 2022, VS Code, or Rider
 
@@ -1218,6 +1240,31 @@ dotnet test OpenReferralApi.Tests/OpenReferralApi.Tests.csproj
 
 ## Monitoring & Observability
 
+### OpenTelemetry Integration
+
+**Configuration**:
+```json
+{
+  "OpenTelemetry": {
+    "Enabled": true,
+    "OtlpEndpoint": "http://localhost:4317"
+  }
+}
+```
+
+**Features**:
+- **Distributed Tracing**: Traces HTTP requests and dependencies
+- **Metrics**: Collects ASP.NET Core and HTTP client metrics
+- **Resource Attributes**: Service name, version, environment
+- **OTLP Export**: Exports to OpenTelemetry Collector
+- **Console Export**: Development debugging
+
+**Instrumentation**:
+- ASP.NET Core requests (with exception recording)
+- HTTP client calls
+- Custom activity source: `OpenReferralApi`
+- Filters out `/health-check` endpoints from tracing
+
 ### Logging
 
 **Framework**: `ILogger<T>` (ASP.NET Core)
@@ -1230,8 +1277,8 @@ dotnet test OpenReferralApi.Tests/OpenReferralApi.Tests.csproj
 
 **Key Log Points**:
 ```csharp
-_logger.LogInformation("Dashboard validation completed in {ms} ms", elapsed);
-_logger.LogError(ex, "Error occurred while validating {service}", serviceName);
+_logger.LogInformation("Validation completed in {ms} ms", elapsed);
+_logger.LogError(ex, "Error occurred while validating {url}", url);
 _logger.LogWarning("Service unavailable: {url}", serviceUrl);
 ```
 
@@ -1257,24 +1304,22 @@ app.MapHealthChecks("/health-check");
 - Service availability status (stored in DB)
 - Test pass/fail counts
 
-**Recommended Additions**:
+**Available Metrics** (via OpenTelemetry):
 - Request rate (requests per minute)
 - Error rate (failures per minute)
-- Average validation duration
-- Cache hit ratio
+- Request duration
+- HTTP client call duration
+- Response status code distribution
 
-### Application Insights Integration
-
-**Future Enhancement**:
+**Custom Metrics** (via Instrumentation class):
 ```csharp
-builder.Services.AddApplicationInsightsTelemetry();
+public static class Instrumentation
+{
+    public static readonly ActivitySource ActivitySource = new(ServiceName, ServiceVersion);
+    public const string ServiceName = "OpenReferralApi";
+    public const string ServiceVersion = "1.0.0";
+}
 ```
-
-**Benefits**:
-- Distributed tracing
-- Performance profiling
-- Custom metrics dashboard
-- Alert configuration
 
 ---
 
@@ -1392,6 +1437,6 @@ app.UseIpRateLimiting();
 
 ---
 
-**Last Updated**: January 9, 2026  
-**Version**: 1.0  
+**Last Updated**: January 19, 2026  
+**Version**: 2.0  
 **Maintained By**: TPXimpact ORUK Team
