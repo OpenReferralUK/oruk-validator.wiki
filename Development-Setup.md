@@ -17,7 +17,7 @@ Before you begin, ensure you have the following installed on your development ma
 
 ### Required
 
-- **.NET 9.0 SDK** - [Download here](https://dotnet.microsoft.com/download/dotnet/9.0)
+- **.NET 10.0 SDK** - [Download here](https://dotnet.microsoft.com/download/dotnet/10.0)
 - **MongoDB** - [Installation guide](https://www.mongodb.com/docs/manual/installation/)
   - Either a local MongoDB instance or access to a MongoDB Atlas cluster
 - **Git** - For cloning the repository
@@ -33,7 +33,7 @@ Before you begin, ensure you have the following installed on your development ma
 ```bash
 # Check .NET version
 dotnet --version
-# Should output 9.0.x or higher
+# Should output 10.0.x or higher
 
 # Check MongoDB is running (if installed locally)
 mongosh --version
@@ -46,14 +46,14 @@ The project uses the following key dependencies (automatically restored when bui
 
 ### Backend (.NET)
 
-- **ASP.NET Core 9.0** - Web framework
-- **MongoDB.Driver 3.0.0** - MongoDB database driver
+- **ASP.NET Core 10.0** - Web framework
+- **MongoDB.Driver 3.5.2** - MongoDB database driver
 - **Newtonsoft.Json.Schema 4.0.1** - JSON Schema validation
-- **JsonSchema.Net 7.2.1** - Additional JSON Schema validation
+- **JsonSchema.Net 8.0.5** - Additional JSON Schema validation
 - **Octokit 14.0.0** - GitHub API integration
-- **Swashbuckle 6.4.0** - OpenAPI/Swagger documentation
+- **Swashbuckle 10.1.0** - OpenAPI/Swagger documentation
 - **AspNetCore.HealthChecks.MongoDb 9.0.0** - Health check endpoints
-- **FluentResults 3.16.0** - Result pattern library
+- **FluentResults 4.0.0** - Result pattern library
 
 All dependencies are defined in the `.csproj` files and will be automatically restored.
 
@@ -170,6 +170,8 @@ dotnet user-secrets set "Database:ColumnsCollection" "columns"
 dotnet user-secrets set "Database:ViewsCollection" "views"
 ```
 
+**Note**: MongoDB configuration is optional. The API can run without a database connection, though some features may be limited.
+
 **Option 3: appsettings.Development.json (Local Only)**
 
 Create an `appsettings.Development.json` file (this file is gitignored):
@@ -185,33 +187,6 @@ Create an `appsettings.Development.json` file (this file is gitignored):
   }
 }
 ```
-
-#### Optional: GitHub Integration Settings
-
-If you're working on GitHub integration features (dashboard service registration):
-
-```bash
-# Using user secrets
-dotnet user-secrets set "Github:RepoOwner" "your-github-org"
-dotnet user-secrets set "Github:RepoName" "your-repo"
-dotnet user-secrets set "Github:ClientHeader" "OpenReferralAPI"
-dotnet user-secrets set "Github:IssueAssignees" "username1,username2"
-dotnet user-secrets set "Github:Labels" "dashboard-service"
-dotnet user-secrets set "Github:ClientId" "your-github-app-id"
-dotnet user-secrets set "Github:InstallationId" "12345678"
-dotnet user-secrets set "Github:Key" "-----BEGIN RSA PRIVATE KEY-----\n..."
-```
-
-Or using environment variables:
-
-```bash
-export ORUK_API_Github__RepoOwner="your-github-org"
-export ORUK_API_Github__RepoName="your-repo"
-export ORUK_API_Github__ClientHeader="OpenReferralAPI"
-# ... etc
-```
-
-**Note**: GitHub integration is optional. The API will work without it, but dashboard service registration features won't be available.
 
 #### Optional: Validator Settings
 
@@ -236,7 +211,6 @@ dotnet user-secrets set "Validator:DashboardTestingPeriod" "24"
 | `Database:ViewsCollection` | No | `"views"` | Collection for view data |
 | `Validator:DashboardTestingEnabled` | No | `false` | Enable periodic validation |
 | `Validator:DashboardTestingPeriod` | No | `72` | Hours between validation runs |
-| `Github:*` | No | - | GitHub App settings for service registration |
 
 ## Running the Application
 
@@ -286,7 +260,7 @@ docker logs -f openreferral-api
 
 Once running, you can access:
 
-- **Swagger UI (Interactive API Documentation)**: http://localhost:6969
+- **Swagger UI (Interactive API Documentation)**: http://localhost:6969 (or http://localhost:5000 depending on configuration)
 - **Health Check (Overall)**: http://localhost:6969/health-check
 - **Health Check (Ready)**: http://localhost:6969/health-check/ready
 - **Health Check (Live)**: http://localhost:6969/health-check/live
@@ -397,7 +371,7 @@ Now that you have the development environment set up:
 
 ### Hot Reload
 
-.NET 9.0 supports hot reload. When running with `dotnet watch`, changes to C# files will automatically reload:
+.NET 10.0 supports hot reload. When running with `dotnet watch`, changes to C# files will automatically reload:
 
 ```bash
 dotnet watch run
@@ -433,6 +407,6 @@ curl -X POST http://localhost:6969/api/validate \
 **Questions or Issues?**
 
 If you encounter problems not covered in this guide:
-- Check existing [GitHub Issues](https://github.com/tpximpact/OpenReferralApi/issues)
+- Check existing [GitHub Issues](https://github.com/tpximpact/mhclg-open-referral/issues)
 - Create a new issue with detailed information about your environment and the problem
 - Visit the [Open Referral community forum](https://forum.openreferral.org/)
