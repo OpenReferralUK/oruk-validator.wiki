@@ -53,7 +53,7 @@ The Open Referral UK (ORUK) API is a .NET-based validation service designed to v
 
 ### Core Libraries
 ```xml
-MongoDB.Driver (3.5.2)           - MongoDB data access
+MongoDB.Driver (3.6.0)           - MongoDB data access
 Newtonsoft.Json.Schema (4.0.1)   - JSON Schema validation
 FluentResults (4.0.0)            - Result pattern implementation
 Swashbuckle.AspNetCore (10.1.0)  - OpenAPI/Swagger documentation
@@ -75,11 +75,11 @@ GitHubJwt (0.0.6)                - GitHub JWT authentication
 ```xml
 JsonSchema.Net (8.0.5)           - Additional JSON schema support
 System.IdentityModel.Tokens.Jwt (8.15.0) - JWT handling
-OpenTelemetry.Exporter.Console (1.14.0) - OpenTelemetry console exporter
-OpenTelemetry.Exporter.OpenTelemetryProtocol (1.14.0) - OTLP exporter
-OpenTelemetry.Extensions.Hosting (1.14.0) - OpenTelemetry hosting extensions
-OpenTelemetry.Instrumentation.AspNetCore (1.14.0) - ASP.NET Core instrumentation
-OpenTelemetry.Instrumentation.Http (1.14.0) - HTTP instrumentation
+OpenTelemetry.Exporter.Console (1.15.0) - OpenTelemetry console exporter
+OpenTelemetry.Exporter.OpenTelemetryProtocol (1.15.0) - OTLP exporter
+OpenTelemetry.Extensions.Hosting (1.15.0) - OpenTelemetry hosting extensions
+OpenTelemetry.Instrumentation.AspNetCore (1.15.0) - ASP.NET Core instrumentation
+OpenTelemetry.Instrumentation.Http (1.15.0) - HTTP instrumentation
 AspNetCore.HealthChecks.Uris (9.0.0) - URL health checks
 ```
 
@@ -1416,12 +1416,9 @@ app.UseIpRateLimiting();
 
 ## Related Documentation
 
-- [Architecture Diagram](ArchitectureDiagram.md) - Visual architecture diagrams
-- [Validator Documentation](Validator.md) - Validation process details
-- [Dashboard Documentation](Dashboard.md) - Dashboard features
-- [Build & Deploy Guide](Build&Deploy.md) - Deployment instructions
-- [Test Profiles](TestProfiles.md) - Test profile specifications
-- [How-To Guides](HowTo/) - Step-by-step implementation guides
+- [Development Setup](Development-Setup) - Local development environment setup
+- [Validation Flow](Validation-Flow) - Detailed validation process documentation
+- [Legacy Documentation](https://github.com/tpximpact/OpenReferralApi/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical design decisions and archived documentation
 
 ---
 
@@ -1437,6 +1434,6 @@ app.UseIpRateLimiting();
 
 ---
 
-**Last Updated**: January 19, 2026  
+**Last Updated**: January 28, 2026  
 **Version**: 2.0  
 **Maintained By**: TPXimpact ORUK Team

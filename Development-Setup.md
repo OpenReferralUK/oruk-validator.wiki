@@ -360,11 +360,14 @@ dotnet user-secrets init
 Now that you have the development environment set up:
 
 1. **Explore the API**: Visit http://localhost:6969 to see the Swagger UI
-2. **Read the Documentation**: Check out the other docs in the `/Docs` folder
-   - [Validator Documentation](Validator.md)
-   - [Dashboard Documentation](Dashboard.md)
-   - [Test Profiles](TestProfiles.md)
+2. **Read the Documentation**: Check out the other wiki pages
+   - [Technical Architecture](Technical-Architecture) - System design and components
+   - [Validation Flow](Validation-Flow) - How validation works
+   - [Legacy Documentation](https://github.com/tpximpact/OpenReferralApi/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical context
 3. **Run Tests**: Familiarize yourself with the test suite
+   ```bash
+   dotnet test
+   ```
 4. **Make Changes**: Start contributing!
 
 ## Development Tips
@@ -407,6 +410,6 @@ curl -X POST http://localhost:6969/api/validate \
 **Questions or Issues?**
 
 If you encounter problems not covered in this guide:
-- Check existing [GitHub Issues](https://github.com/tpximpact/mhclg-open-referral/issues)
+- Check existing [GitHub Issues](https://github.com/tpximpact/OpenReferralApi/issues)
 - Create a new issue with detailed information about your environment and the problem
 - Visit the [Open Referral community forum](https://forum.openreferral.org/)
