@@ -903,7 +903,88 @@ ORUK_API_RateLimiting__PermitLimit="100"
 ORUK_API_RateLimiting__Window="60"
 ORUK_API_OpenTelemetry__Enabled="true"
 ORUK_API_OpenTelemetry__OtlpEndpoint="http://localhost:4317"
+ORUK_API_FeedValidation__Enabled="true"
+ORUK_API_FeedValidation__IntervalHours="24"
+ORUK_API_FeedValidation__RunAtMidnight="true"
 ```
+
+#### Feed Validation Settings
+```csharp
+public class FeedValidationSettings
+{
+    public bool Enabled { get; set; }           // default: false
+    public double IntervalHours { get; set; }   // default: 24
+    public bool RunAtMidnight { get; set; }     // default: true
+}
+```
+
+---
+
+## Background Services
+
+### FeedValidationBackgroundService
+
+**Purpose**: Automatically validates all registered feeds on a scheduled basis
+
+**Lifetime**: Singleton background service running throughout application lifetime
+
+**Key Features**:
+
+- **Scheduled Execution**: Runs at midnight UTC (configurable) or fixed intervals
+- **Multiple Feed Validation**: Tests all registered feeds in parallel
+- **Status Updates**: Stores validation results in MongoDB
+- **Graceful Error Handling**: Captures and logs individual feed failures without stopping the service
+- **Performance Monitoring**: Logs validation duration and summary statistics
+
+**Configuration**:
+
+```json
+{
+  "FeedValidation": {
+    "Enabled": false,
+    "IntervalHours": 24,
+    "RunAtMidnight": true
+  }
+}
+```
+
+**Settings**:
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `Enabled` | Enable/disable the background service | `false` |
+| `IntervalHours` | Hours between validation runs (used if `RunAtMidnight` is false) | `24` |
+| `RunAtMidnight` | Schedule validations at midnight UTC (when true) or use fixed interval | `true` |
+
+**Validation Process**:
+
+1. **Startup**: Waits until the next scheduled run time
+2. **Retrieval**: Loads all registered feeds from MongoDB
+3. **Validation**: Tests each feed in parallel:
+   - Checks if feed URL is reachable (IsUp)
+   - Validates response against HSDS-UK schema (IsValid)
+   - Records response time and error details
+4. **Storage**: Updates feed status in database
+5. **Logging**: Records summary statistics (total, up, valid, down feeds)
+6. **Scheduling**: Waits for next scheduled run
+
+**Logging Output**:
+
+```
+Feed Validation Background Service started. Interval: 24 hours, RunAtMidnight: True
+Next validation scheduled for 2026-01-30 00:00:00 (in 3.2 hours)
+Starting scheduled feed validation run at 2026-01-30 00:00:00
+Found 42 registered feeds to validate
+Feed validation summary: Total=42, Up=40, Valid=38, Down=2, Duration=125.3s
+Completed scheduled feed validation run at 2026-01-30 02:05:23
+```
+
+**Error Handling**:
+
+- Individual feed failures don't stop the service
+- Failed feeds are logged with error details
+- Service continues to next scheduled run
+- Gracefully stops when application shuts down
 
 ---
 

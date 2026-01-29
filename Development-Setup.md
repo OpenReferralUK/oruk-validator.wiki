@@ -188,16 +188,19 @@ Create an `appsettings.Development.json` file (this file is gitignored):
 }
 ```
 
-#### Optional: Validator Settings
+#### Optional: Feed Validation Settings
 
-Configure periodic validation:
+Configure periodic feed validation via the background service:
 
 ```bash
-# Enable/disable periodic validation testing
-dotnet user-secrets set "Validator:DashboardTestingEnabled" "true"
+# Enable/disable periodic feed validation (default: false)
+dotnet user-secrets set "FeedValidation:Enabled" "true"
 
-# Set validation period in hours (default: 72)
-dotnet user-secrets set "Validator:DashboardTestingPeriod" "24"
+# Set validation interval in hours (default: 24)
+dotnet user-secrets set "FeedValidation:IntervalHours" "24"
+
+# Run validation at midnight UTC (default: true, otherwise uses fixed interval)
+dotnet user-secrets set "FeedValidation:RunAtMidnight" "true"
 ```
 
 ### Configuration Summary
@@ -209,8 +212,9 @@ dotnet user-secrets set "Validator:DashboardTestingPeriod" "24"
 | `Database:ServicesCollection` | No | `"services"` | Collection for service data |
 | `Database:ColumnsCollection` | No | `"columns"` | Collection for column metadata |
 | `Database:ViewsCollection` | No | `"views"` | Collection for view data |
-| `Validator:DashboardTestingEnabled` | No | `false` | Enable periodic validation |
-| `Validator:DashboardTestingPeriod` | No | `72` | Hours between validation runs |
+| `FeedValidation:Enabled` | No | `false` | Enable periodic feed validation background service |
+| `FeedValidation:IntervalHours` | No | `24` | Hours between validation runs |
+| `FeedValidation:RunAtMidnight` | No | `true` | Run at midnight UTC instead of fixed interval |
 
 ## Running the Application
 
