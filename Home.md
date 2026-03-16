@@ -16,6 +16,11 @@ This API provides comprehensive validation services for Open Referral UK impleme
 
 ### Technical Documentation
 
+- **[Current State Of Play](CURRENT_STATE_OF_PLAY)** - Source-of-truth summary of implemented routes and runtime behavior
+  - Current endpoint surface
+  - Health and warmup behavior
+  - Recently documented implemented features
+
 - **[Technical Architecture](Technical-Architecture)** - Comprehensive system architecture documentation
   - Technology stack
   - System components
@@ -32,8 +37,8 @@ This API provides comprehensive validation services for Open Referral UK impleme
 
 ### Quick Links
 
-- 🔗 [GitHub Repository](https://github.com/tpximpact/OpenReferralApi)
-- 🐛 [Report Issues](https://github.com/tpximpact/OpenReferralApi/issues)
+- 🔗 [GitHub Repository](https://github.com/OpenReferralUK/oruk-validator)
+- 🐛 [Report Issues](https://github.com/OpenReferralUK/oruk-validator/issues)
 - 🌐 [Open Referral UK Website](https://openreferraluk.org/)
 - 💬 [Community Forum](https://forum.openreferral.org/)
 
@@ -41,7 +46,7 @@ This API provides comprehensive validation services for Open Referral UK impleme
 
 ```bash
 # Clone the repository
-git clone https://github.com/tpximpact/OpenReferralApi.git
+git clone https://github.com/OpenReferralUK/oruk-validator.git
 cd OpenReferralApi
 
 # Run with Docker
@@ -89,6 +94,14 @@ The Open Referral UK API provides:
 - Rate limiting protection
 - CORS configuration
 - Hot reload support in development
+- Correlation ID support via `X-Correlation-ID`
+
+### Current State (March 2026)
+- Validation routes: `POST /openreferraluk/validate`, `POST /openreferral/validate`, and legacy alias `POST /api/openapi/validate`
+- Feed validation operations: `GET /api/feedvalidation/feeds`, `POST /api/feedvalidation/validate-all`, `POST /api/feedvalidation/validate/{feedId}`
+- Liveness endpoint `GET /health-check/live` includes schema warmup status data under `schemaWarmup`
+- Feed validation background service runs only when MongoDB is configured; otherwise a null feed service is used
+- Global environment variable prefix for overrides is `ORUK_API_`
 
 ### Production Ready
 - Docker containerization
@@ -101,7 +114,7 @@ The Open Referral UK API provides:
 
 This project is part of the broader Open Referral ecosystem:
 
-- **For API-specific issues**: Use the [GitHub Issues](https://github.com/tpximpact/OpenReferralApi/issues) page
+- **For API-specific issues**: Use the [GitHub Issues](https://github.com/OpenReferralUK/oruk-validator/issues) page
 - **For HSDS/ORUK standard discussions**: Visit the [Community Forum](https://forum.openreferral.org/)
 - **Global Open Referral**: [openreferral.org](https://openreferral.org/)
 
@@ -110,7 +123,7 @@ This project is part of the broader Open Referral ecosystem:
 - **HSDS-UK Schema & Standards**: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
 - **API Code**: BSD 3-Clause License
 
-See the repository [LICENSE](https://github.com/tpximpact/OpenReferralApi/blob/main/LICENSE) and [LICENSE-BSD](https://github.com/tpximpact/OpenReferralApi/blob/main/LICENSE-BSD) files for details.
+See the repository [LICENSE](https://github.com/OpenReferralUK/oruk-validator/blob/main/LICENSE) and [LICENSE-BSD](https://github.com/OpenReferralUK/oruk-validator/blob/main/LICENSE-BSD) files for details.
 
 ## 🔍 Need Help?
 
@@ -121,5 +134,5 @@ See the repository [LICENSE](https://github.com/tpximpact/OpenReferralApi/blob/m
 
 ---
 
-**Last Updated**: January 2026  
-**Maintained By**: TPXimpact & Open Referral UK Community
+**Last Updated**: March 2026  
+**Maintained By**: iStandUK & Open Referral UK Community

@@ -1156,7 +1156,7 @@ build:
 
 1. **Clone Repository**:
    ```bash
-   git clone https://github.com/tpximpact/mhclg-open-referral.git
+  git clone https://github.com/OpenReferralUK/oruk-validator.git
    cd OpenReferralApi
    ```
 
@@ -1499,7 +1499,7 @@ app.UseIpRateLimiting();
 
 - [Development Setup](Development-Setup) - Local development environment setup
 - [Validation Flow](Validation-Flow) - Detailed validation process documentation
-- [Legacy Documentation](https://github.com/tpximpact/OpenReferralApi/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical design decisions and archived documentation
+- [Legacy Documentation](https://github.com/OpenReferralUK/oruk-validator/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical design decisions and archived documentation
 
 ---
 
@@ -1517,4 +1517,4 @@ app.UseIpRateLimiting();
 
 **Last Updated**: January 28, 2026  
 **Version**: 2.0  
-**Maintained By**: TPXimpact ORUK Team
+**Maintained By**: iStandUK ORUK Team

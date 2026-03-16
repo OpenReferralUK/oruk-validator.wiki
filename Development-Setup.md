@@ -62,7 +62,7 @@ All dependencies are defined in the `.csproj` files and will be automatically re
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/tpximpact/OpenReferralApi.git
+git clone https://github.com/OpenReferralUK/oruk-validator.git
 cd OpenReferralApi
 ```
 
@@ -367,7 +367,7 @@ Now that you have the development environment set up:
 2. **Read the Documentation**: Check out the other wiki pages
    - [Technical Architecture](Technical-Architecture) - System design and components
    - [Validation Flow](Validation-Flow) - How validation works
-   - [Legacy Documentation](https://github.com/tpximpact/OpenReferralApi/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical context
+  - [Legacy Documentation](https://github.com/OpenReferralUK/oruk-validator/blob/main/docs/legacy-documentation-and-design-decisions.md) - Historical context
 3. **Run Tests**: Familiarize yourself with the test suite
    ```bash
    dotnet test
@@ -404,9 +404,9 @@ Example using curl:
 curl http://localhost:6969/health-check
 
 # Validate an API endpoint
-curl -X POST http://localhost:6969/api/validate \
+curl -X POST http://localhost:6969/openreferraluk/validate \
   -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com/api", "version": "3.0"}'
+  -d '{"openApiSchema":{"url":"https://example.com/openapi.json"},"baseUrl":"https://example.com"}'
 ```
 
 ---
@@ -414,6 +414,6 @@ curl -X POST http://localhost:6969/api/validate \
 **Questions or Issues?**
 
 If you encounter problems not covered in this guide:
-- Check existing [GitHub Issues](https://github.com/tpximpact/OpenReferralApi/issues)
+- Check existing [GitHub Issues](https://github.com/OpenReferralUK/oruk-validator/issues)
 - Create a new issue with detailed information about your environment and the problem
 - Visit the [Open Referral community forum](https://forum.openreferral.org/)

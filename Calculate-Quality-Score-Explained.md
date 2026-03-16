@@ -1,4 +1,4 @@
-# Calculate Quality Score Explained
+# CalculateQualityScore Explained
 
 ## Overview
 
